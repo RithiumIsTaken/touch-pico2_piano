@@ -1,0 +1,5 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "key_panels") (type "KiCad") (uri "${KIPRJMOD}/key_panels.pretty") (options "") (descr ""))
+	(lib (name "chu_main") (type "KiCad") (uri "C:/Users/USER/Downloads/chu_pico-main/PCB/main/chu_main.pretty") (options "") (descr ""))
+)

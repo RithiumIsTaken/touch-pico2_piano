@@ -1,0 +1,7 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "mai_io") (type "KiCad") (uri "C:/Users/USER/Downloads/mai_pico-main/PCB/rithi's mai_pico/mai_io.pretty") (options "") (descr ""))
+	(lib (name "MountingHole") (type "KiCad") (uri "C:/Users/USER/Downloads/mai_pico-main/PCB/rithi's mai_pico/MountingHole.pretty") (options "") (descr ""))
+	(lib (name "88keys") (type "KiCad") (uri "${KIPRJMOD}/88keys.pretty") (options "") (descr ""))
+	(lib (name "pam8403") (type "KiCad") (uri "C:/Users/USER/Documents/KiCad/Custom/pam8403/pam8403.pretty") (options "") (descr ""))
+)
