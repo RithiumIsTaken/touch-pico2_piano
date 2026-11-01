@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touch Piano Menu Configurator</title>
+<style>
+:root {
+	--bg: #0b1220;
+	--panel: #121d2e;
+	--panel-raised: #1a2940;
+	--line: #2c405d;
+	--text: #e6edf8;
+	--muted: #9aacc5;
+	--accent: #78c8ff;
+	--danger: #ff7474;
+	color-scheme: dark;
+	font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); }
+button, input, select { font: inherit; }
+button, .file-button {
+	border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px;
+	color: var(--text); background: var(--panel-raised); cursor: pointer;
+}
+button:hover, .file-button:hover { border-color: var(--accent); }
+button.primary { color: #06121e; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+button.danger { color: var(--danger); }
+input, select {
+	min-width: 0; border: 1px solid var(--line); border-radius: 6px;
+	padding: 7px 8px; color: var(--text); background: #0d1727;
+}
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.toolbar {
+	position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center;
+	padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0d1727;
+}
+.brand { margin-right: auto; font-weight: 700; font-size: 16px; }
+.brand span { color: var(--accent); }
+.toolbar input[type=file] { display: none; }
+.status { min-height: 24px; padding: 4px 18px; color: var(--muted); }
+.status.error { color: var(--danger); }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; padding: 0 18px 24px; }
+.sidebar, .card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.sidebar { padding: 12px; align-self: start; }
+.sidebar h2, .card h2 { margin: 0 0 10px; font-size: 15px; }
+.page-list { display: grid; gap: 6px; margin-bottom: 12px; }
+.page-choice { width: 100%; text-align: left; }
+.page-choice.selected { color: #06121e; background: var(--accent); border-color: var(--accent); }
+.page-choice small { display: block; opacity: .75; }
+.sidebar .full { width: 100%; }
+.content { display: grid; gap: 14px; min-width: 0; }
+.top-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(260px, .8fr); gap: 14px; }
+.card { padding: 14px; min-width: 0; }
+.page-fields { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, .5fr); gap: 10px; }
+label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.field input, .field select { width: 100%; }
+.hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.preview-screen {
+	min-height: 178px; padding: 9px; color: #fff; background: #000;
+	border: 1px solid #fff; border-radius: 6px; font: 13px/1.6 ui-monospace, monospace;
+}
+.preview-title { margin: -9px -9px 6px; padding: 5px 4px; color: #000; background: #fff; text-align: center; font-weight: 800; }
+.preview-row { display: flex; gap: 7px; align-items: center; padding: 1px 4px; white-space: nowrap; overflow: hidden; }
+.preview-row.selected { color: #000; background: #fff; }
+.code-box { display: inline-flex; width: 27px; height: 18px; flex: 0 0 27px; align-items: center; justify-content: center; border: 1px solid currentColor; line-height: 1; }
+.items-head, .bindings-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.items, .bindings { display: grid; gap: 8px; }
+.item-card, .binding-card { padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: #0e1828; }
+.item-card { display: grid; grid-template-columns: 30px minmax(130px, 1.2fr) minmax(115px, .7fr) minmax(115px, .7fr) minmax(105px, .65fr) minmax(115px, .7fr) 34px; gap: 7px; align-items: end; }
+.item-num { align-self: center; color: var(--muted); text-align: center; }
+.item-card .span2 { grid-column: span 2; }
+.binding-card { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(145px, 1fr) minmax(120px, .8fr) minmax(120px, .8fr) 34px; gap: 8px; align-items: end; }
+.key-grid { display: grid; grid-template-columns: repeat(12, minmax(24px, 1fr)); gap: 4px; margin: 10px 0 14px; }
+.key-cell { min-height: 48px; display: grid; align-content: end; justify-items: center; padding: 4px 1px; border: 1px solid #4c6382; border-radius: 4px; background: #eef3f8; color: #15202f; font: 10px ui-monospace, monospace; }
+.key-cell.black { background: #182238; color: #e6edf8; }
+.key-cell.mapped { box-shadow: inset 0 -7px 0 var(--key-color, #78c8ff); border-color: var(--key-color, #78c8ff); }
+.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); text-align: center; }
+.footer-note { color: var(--muted); font-size: 12px; }
+.canvas-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 10px; }
+.canvas-wrap { overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #080e18; }
+#screen-canvas { display: block; width: min(100%, 768px); height: auto; aspect-ratio: 2 / 1; border: 1px solid #586b83; background: #050b16; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+.canvas-info { margin-left: auto; color: var(--muted); font: 12px ui-monospace, monospace; }
+.canvas-properties { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 8px; margin-top: 10px; }
+.canvas-properties .wide { grid-column: span 2; }
+.toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--text); }
+.toggle-row input { accent-color: var(--accent); }
+@media (max-width: 1050px) {
+	.item-card { grid-template-columns: 26px repeat(3, minmax(110px, 1fr)); }
+	.item-card .span2 { grid-column: span 2; }
+	.binding-card { grid-template-columns: repeat(2, minmax(120px, 1fr)) 34px; }
+}
+@media (max-width: 720px) {
+	.toolbar { flex-wrap: wrap; }
+	.brand { width: 100%; }
+	.layout { grid-template-columns: 1fr; padding: 0 10px 16px; }
+	.page-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.top-grid { grid-template-columns: 1fr; }
+	.page-fields { grid-template-columns: 1fr; }
+	.item-card { grid-template-columns: 25px 1fr 1fr; }
+	.item-card .span2 { grid-column: span 2; }
+	.binding-card { grid-template-columns: 1fr 1fr; }
+	.key-grid { grid-template-columns: repeat(6, minmax(28px, 1fr)); }
+	.canvas-properties { grid-template-columns: repeat(2, minmax(90px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<header class="toolbar">
+	<div class="brand"><span>Touch Piano</span> / Menu Configurator</div>
+	<label class="file-button" for="load-file">Load C / JSON</label>
+	<input id="load-file" type="file" accept=".c,.json">
+	<button id="save-json">Save project JSON</button>
+	<button id="export-c" class="primary">Export firmware C</button>
+</header>
+<div id="status" class="status" role="status"></div>
+<main class="layout">
+	<aside class="sidebar">
+		<h2>Menu pages</h2>
+		<div id="page-list" class="page-list"></div>
+		<button id="add-page" class="full">+ Add page</button>
+	</aside>
+	<section class="content">
+		<div class="top-grid">
+			<section class="card">
+				<h2>Page properties</h2>
+				<div id="page-fields" class="page-fields"></div>
+				<p class="hint">The four built-in roles (Main, Sound, Lights, Color) keep their reserved firmware IDs. Extra pages can be linked from submenu options.</p>
+			</section>
+			<section class="card">
+				<h2>Screen preview</h2>
+				<div id="preview" class="preview-screen" aria-live="polite"></div>
+			</section>
+		</div>
+		<section class="card">
+			<div class="items-head">
+				<div>
+					<h2>Screen canvas · 128 × 64 px</h2>
+					<p class="hint">Drag elements to place them. Use the toolbar to add text, lines, boxes, dynamic menu parts, and small icons.</p>
+				</div>
+				<label class="toggle-row"><input id="canvas-enabled" type="checkbox"> Use canvas layout on this screen</label>
+			</div>
+			<div class="canvas-toolbar" id="canvas-tools">
+				<button data-tool="select">Select / move</button>
+				<button data-tool="text">+ Text</button>
+				<button data-tool="rect">+ Outline box</button>
+				<button data-tool="fill">+ Filled box</button>
+				<button data-tool="line">+ Line</button>
+				<button data-tool="title">+ Page title</button>
+				<button data-tool="options">+ Menu options</button>
+				<button data-tool="icon">+ Icon</button>
+				<span class="canvas-info" id="canvas-coordinates">128 × 64 OLED</span>
+			</div>
+			<div class="canvas-wrap"><canvas id="screen-canvas" width="128" height="64" aria-label="Editable monochrome OLED canvas"></canvas></div>
+			<div id="canvas-properties" class="canvas-properties"></div>
+		</section>
+		<section class="card">
+			<div class="items-head">
+				<h2>Options and navigation</h2>
+				<button id="add-item">+ Add option</button>
+			</div>
+			<div id="items" class="items"></div>
+		</section>
+		<section class="card">
+			<div class="bindings-head">
+				<h2>Panel 2 key actions and LED colours</h2>
+				<button id="add-binding">+ Map key</button>
+			</div>
+			<p class="hint">Keys are C2–B3, ordered by pitch. A mapped key is consumed while this menu page is open. Assign a color for its idle LED and for its pressed LED.</p>
+			<div id="key-grid" class="key-grid" aria-label="Panel 2 key map preview"></div>
+			<div id="bindings" class="bindings"></div>
+		</section>
+		<div class="footer-note">The exported C source embeds the editable project data in a comment. Replace <code>src/menu_config.c</code> with that export to use it in the firmware.</div>
+	</section>
+</main>
+<script>
+"use strict";
+
+const COLORS = ["auto", "off", "red", "orange", "yellow", "green", "cyan", "blue", "magenta", "white"];
+const COLOR_HEX = {
+	auto: "#78c8ff", off: "#000000", red: "#ff0000", orange: "#ff5000",
+	yellow: "#ffc800", green: "#00ff00", cyan: "#00ffff", blue: "#0000ff",
+	magenta: "#ff00ff", white: "#ffffff"
+};
+const COLOR_NUM = { off: 0, red: 1, orange: 2, yellow: 3, green: 4, cyan: 5, blue: 6, magenta: 7, white: 8, auto: 9 };
+const KIND_NUM = { submenu: 0, pick: 1, value: 2, toggle: 3, info: 4 };
+const TARGET_NUM = { none: 0, sound: 1, color: 2, volume: 3, brightness: 4, glow: 5 };
+const ACTION_NUM = { none: 0, previous: 1, next: 2, select: 3, back: 4, close: 5, option: 6 };
+const DRAW_NUM = { text: 0, rect: 1, fill: 2, line: 3, title: 4, options: 5, icon: 6 };
+const ICON_NUM = { note: 0, check: 1, arrow: 2, speaker: 3 };
+const BASE_ROLES = ["main", "sound", "lights", "color"];
+const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const KEY_NAMES = Array.from({ length: 24 }, (_, k) => NOTE_NAMES[k % 12] + (2 + Math.floor(k / 12)));
+const BLACK_KEYS = new Set([1, 3, 6, 8, 10, 13, 15, 18, 20, 22]);
+
+function item(name, color, kind, target, arg, submenu) {
+	const result = { name, color, kind, target, arg };
+	if (submenu) result.submenu = submenu;
+	return result;
+}
+function controls() {
+	return [
+		{ key: 19, action: "previous", option: 0, color: "blue" },
+		{ key: 21, action: "next", option: 0, color: "red" },
+		{ key: 22, action: "back", option: 0, color: "orange" },
+		{ key: 23, action: "select", option: 0, color: "green" }
+	];
+}
+function defaultCanvasElements() {
+	return [
+		{ kind: "title", x: 0, y: 2, w: 128, h: 12, scale: 2, inverse: true, item: 0, icon: 0, text: "" },
+		{ kind: "options", x: 0, y: 16, w: 128, h: 48, scale: 1, inverse: false, item: 0, icon: 0, text: "" }
+	];
+}
+function newPage(id, role, title, items, bindings) {
+	return { id, role, title, items, bindings, canvasEnabled: false, elements: defaultCanvasElements() };
+}
+function seedProject() {
+	return {
+		version: 1,
+		pages: [
+			newPage("main", "main", "MAIN MENU", [
+				item("Sound", "blue", "submenu", "none", 0, "sound"),
+				item("Volume", "green", "value", "volume", 0),
+				item("Lights", "yellow", "submenu", "none", 0, "lights"),
+				item("Panels", "cyan", "info", "none", 0)
+			], [
+				{ key: 0, action: "option", option: 0, color: "blue" },
+				{ key: 1, action: "option", option: 1, color: "green" },
+				{ key: 2, action: "option", option: 2, color: "yellow" },
+				{ key: 3, action: "option", option: 3, color: "cyan" },
+				...controls()
+			]),
+			newPage("sound", "sound", "SOUND", [
+				item("Grand Piano", "blue", "pick", "sound", 0),
+				item("E.Piano", "cyan", "pick", "sound", 4),
+				item("Harpsichord", "yellow", "pick", "sound", 6),
+				item("Organ", "orange", "pick", "sound", 16),
+				item("Nylon Guitar", "green", "pick", "sound", 24),
+				item("Strings", "magenta", "pick", "sound", 48),
+				item("Synth Lead", "red", "pick", "sound", 81),
+				item("Synth Pad", "white", "pick", "sound", 88)
+			], controls()),
+			newPage("lights", "lights", "LIGHTS", [
+				item("Brightness", "white", "value", "brightness", 0),
+				item("Idle glow", "orange", "toggle", "glow", 0),
+				item("Key color", "magenta", "submenu", "none", 0, "color")
+			], controls()),
+			newPage("color", "color", "COLOR", [
+				item("Auto", "auto", "pick", "color", 0),
+				item("Red", "red", "pick", "color", 1),
+				item("Orange", "orange", "pick", "color", 2),
+				item("Yellow", "yellow", "pick", "color", 3),
+				item("Green", "green", "pick", "color", 4),
+				item("Cyan", "cyan", "pick", "color", 5),
+				item("Blue", "blue", "pick", "color", 6),
+				item("Magenta", "magenta", "pick", "color", 7),
+				item("White", "white", "pick", "color", 8)
+			], controls())
+		]
+	};
+}
+
+let project = seedProject();
+let selectedPageId = "main";
+const $ = (id) => document.getElementById(id);
+const selectedPage = () => project.pages.find((page) => page.id === selectedPageId);
+const setStatus = (message, error = false) => {
+	$("status").textContent = message;
+	$("status").classList.toggle("error", error);
+};
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+	"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+function selectOptions(values, current, labeler = (value) => value) {
+	return values.map((value) => `<option value="${escapeHtml(value)}" ${value === current ? "selected" : ""}>${escapeHtml(labeler(value))}</option>`).join("");
+}
+function colorOptions(current) {
+	return selectOptions(COLORS, current, (c) => c === "auto" ? "Auto (sound color)" : c[0].toUpperCase() + c.slice(1));
+}
+function pageOptions(current, includeNone = false) {
+	const values = project.pages.map((page) => page.id);
+	if (includeNone) values.unshift("");
+	return selectOptions(values, current || "", (id) => id ? `${project.pages.find((p) => p.id === id)?.title || id} (${id})` : "—");
+}
+function update(mutator, message) {
+	mutator();
+	render();
+	if (message) setStatus(message);
+}
+
+function renderPages() {
+	$("page-list").innerHTML = project.pages.map((page) =>
+		`<button class="page-choice ${page.id === selectedPageId ? "selected" : ""}" data-page="${escapeHtml(page.id)}">${escapeHtml(page.title)}<small>${escapeHtml(page.role)} · ${page.items.length} options</small></button>`
+	).join("");
+	$("page-list").querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => {
+		selectedPageId = button.dataset.page;
+		selectedElement = -1;
+		render();
+	}));
+}
+
+function renderPageFields() {
+	const page = selectedPage();
+	const canDelete = !BASE_ROLES.includes(page.role);
+	$("page-fields").innerHTML = `
+		<label class="field">Screen title<input id="page-title" maxlength="24" value="${escapeHtml(page.title)}"></label>
+		<label class="field">Page ID<input value="${escapeHtml(page.id)}" readonly></label>
+		<div class="field"><span>Page role</span><input value="${escapeHtml(page.role)}" readonly></div>
+		<div class="field"><span>Actions</span><button id="delete-page" class="danger" ${canDelete ? "" : "disabled"}>Delete page</button></div>
+	`;
+	$("page-title").addEventListener("input", (event) => {
+		page.title = event.target.value;
+		renderPages();
+		renderPreview();
+		drawCanvas();
+	});
+	$("delete-page").addEventListener("click", () => {
+		if (!canDelete || !confirm(`Delete page "${page.title}" and unlink menu options that point to it?`)) return;
+		for (const parent of project.pages) {
+			for (const entry of parent.items) {
+				if (entry.submenu === page.id) {
+					entry.kind = "info";
+					delete entry.submenu;
+				}
+			}
+		}
+		project.pages = project.pages.filter((candidate) => candidate.id !== page.id);
+		selectedPageId = "main";
+		render();
+		setStatus(`Deleted page ${page.id}. Any submenu links to it were changed to status actions.`);
+	});
+}
+
+function renderPreview() {
+	const page = selectedPage();
+	const visible = page.items.slice(0, 4);
+	const colorCode = (color) => ({
+		auto: "BL", off: "--", red: "RD", orange: "OR", yellow: "YL",
+		green: "GN", cyan: "CY", blue: "BL", magenta: "MG", white: "WH"
+	}[color] || "--");
+	$("preview").innerHTML = `<div class="preview-title">${escapeHtml(page.title || "UNTITLED")}</div>` +
+		(visible.map((entry, index) => `<div class="preview-row ${index === 0 ? "selected" : ""}"><b class="code-box">${colorCode(entry.color)}</b><span>${escapeHtml(entry.name || "Option")}</span>${entry.kind === "submenu" ? "<span>›</span>" : ""}</div>`).join("") ||
+		`<div class="preview-row">No options on this page</div>`);
+}
+
+let selectedElement = -1;
+let dragState = null;
+let activeTool = "select";
+function drawCanvas() {
+	const canvas = $("screen-canvas");
+	const ctx = canvas.getContext("2d");
+	const page = selectedPage();
+	ctx.fillStyle = "#050b16";
+	ctx.fillRect(0, 0, 128, 64);
+	ctx.strokeStyle = "#1d2a3c";
+	ctx.lineWidth = 0.2;
+	for (let x = 0; x <= 128; x += 8) {
+		ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 64); ctx.stroke();
+	}
+	for (let y = 0; y <= 64; y += 8) {
+		ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+	}
+	ctx.strokeStyle = "#fff";
+	ctx.fillStyle = "#fff";
+	ctx.lineWidth = 1;
+	for (let i = 0; i < page.elements.length; i++) {
+		const element = page.elements[i];
+		const x = Number(element.x) || 0, y = Number(element.y) || 0;
+		const w = Number(element.w) || 0, h = Number(element.h) || 0;
+		ctx.save();
+		ctx.strokeStyle = ctx.fillStyle = "#fff";
+		if (element.kind === "text" || element.kind === "title") {
+			if (element.inverse) {
+				ctx.fillStyle = "#fff";
+				ctx.fillRect(x, y, w || 128, Math.max(9, h || 10));
+			}
+			ctx.fillStyle = element.inverse ? "#050b16" : "#fff";
+			ctx.font = `${element.scale > 1 ? 10 : 7}px monospace`;
+			ctx.textBaseline = "top";
+			const text = element.kind === "title" ? page.title : (element.text || "Text");
+			const textWidth = ctx.measureText(text).width;
+			const textX = element.kind === "title" && w > textWidth ? x + (w - textWidth) / 2 : x + 1;
+			ctx.fillText(text, textX, y + 1, Math.max(1, w || 126));
+		} else if (element.kind === "rect") {
+			ctx.strokeRect(x + .5, y + .5, Math.max(1, w - 1), Math.max(1, h - 1));
+		} else if (element.kind === "fill") {
+			ctx.fillRect(x, y, Math.max(1, w), Math.max(1, h));
+		} else if (element.kind === "line") {
+			ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.stroke();
+		} else if (element.kind === "options") {
+			const rows = Math.max(1, Math.floor(h / 12));
+			for (let r = 0; r < Math.min(rows, page.items.length); r++) {
+				const option = page.items[r];
+				const cy = y + r * 12;
+				if (r === 0) ctx.fillRect(x, cy, Math.max(1, w - 6), 12);
+				ctx.strokeStyle = r === 0 ? "#050b16" : "#fff";
+				ctx.strokeRect(x + 2.5, cy + 1.5, 14, 9);
+				ctx.fillStyle = r === 0 ? "#050b16" : "#fff";
+				ctx.font = "6px monospace"; ctx.textBaseline = "top";
+				const code = ({ auto: "BL", off: "--", red: "RD", orange: "OR", yellow: "YL", green: "GN", cyan: "CY", blue: "BL", magenta: "MG", white: "WH" })[option.color] || "--";
+				ctx.fillText(code, x + 4, cy + 3);
+				ctx.fillText((option.name || "Option").slice(0, 14), x + 22, cy + 3);
+				if (option.kind === "submenu" || option.kind === "info") ctx.fillText(">", x + w - 8, cy + 3);
+			}
+		} else if (element.kind === "icon") {
+			ctx.lineWidth = 1.4;
+			if (element.icon === "check") {
+				ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.lineTo(x + 4, y + 9); ctx.lineTo(x + 12, y); ctx.stroke();
+			} else if (element.icon === "arrow") {
+				ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.lineTo(x + 12, y + 5); ctx.lineTo(x + 7, y); ctx.moveTo(x + 12, y + 5); ctx.lineTo(x + 7, y + 10); ctx.stroke();
+			} else if (element.icon === "speaker") {
+				ctx.fillRect(x, y + 3, 4, 6); ctx.beginPath(); ctx.moveTo(x + 4, y + 3); ctx.lineTo(x + 9, y); ctx.lineTo(x + 9, y + 12); ctx.lineTo(x + 4, y + 9); ctx.stroke();
+			} else {
+				ctx.fillRect(x + 6, y, 2, 9); ctx.beginPath(); ctx.moveTo(x + 7, y + 1); ctx.lineTo(x + 14, y - 1); ctx.stroke(); ctx.fillRect(x + 1, y + 8, 6, 3); ctx.fillRect(x + 8, y + 6, 6, 3);
+			}
+		}
+		if (i === selectedElement) {
+			ctx.setLineDash([1, 1]);
+			ctx.strokeStyle = "#ffcf63";
+			ctx.strokeRect(x - 1, y - 1, Math.max(3, w + 2), Math.max(3, h + 2));
+		}
+		ctx.restore();
+	}
+	$("canvas-coordinates").textContent = `${page.elements.length} elements · ${page.canvasEnabled ? "canvas layout active" : "default menu active"}`;
+}
+
+function selectCanvasElement(index) {
+	selectedElement = index;
+	renderCanvasInspector();
+	drawCanvas();
+}
+
+function addCanvasElement(kind, x = 52, y = 24) {
+	if (selectedPage().elements.length >= 40) return setStatus("Each page supports up to 40 canvas elements.", true);
+	if (project.pages.reduce((sum, page) => sum + page.elements.length, 0) >= 255) return setStatus("The firmware supports up to 255 canvas elements total.", true);
+	const defaults = {
+		text: { kind, x, y, w: 48, h: 10, scale: 1, inverse: false, item: 0, icon: 0, text: "TEXT" },
+		rect: { kind, x, y, w: 30, h: 18, scale: 1, inverse: false, item: 0, icon: 0, text: "" },
+		fill: { kind, x, y, w: 24, h: 12, scale: 1, inverse: false, item: 0, icon: 0, text: "" },
+		line: { kind, x, y, w: 20, h: 12, scale: 1, inverse: false, item: 0, icon: 0, text: "" },
+		title: { kind, x: 0, y: 2, w: 128, h: 12, scale: 2, inverse: true, item: 0, icon: 0, text: "" },
+		options: { kind, x: 0, y: 16, w: 128, h: 48, scale: 1, inverse: false, item: 0, icon: 0, text: "" },
+		icon: { kind, x, y, w: 16, h: 14, scale: 1, inverse: false, item: 0, icon: "note", text: "" }
+	};
+	if (kind === "options" && selectedPage().elements.some((element) => element.kind === "options")) {
+		setStatus("This page already has a dynamic options list.", true);
+		return;
+	}
+	selectedPage().elements.push(defaults[kind]);
+	selectCanvasElement(selectedPage().elements.length - 1);
+}
+
+function canvasPoint(event) {
+	const rect = $("screen-canvas").getBoundingClientRect();
+	return {
+		x: Math.max(0, Math.min(127, Math.floor((event.clientX - rect.left) * 128 / rect.width))),
+		y: Math.max(0, Math.min(63, Math.floor((event.clientY - rect.top) * 64 / rect.height)))
+	};
+}
+
+function elementHit(element, point) {
+	const x = Number(element.x) || 0, y = Number(element.y) || 0;
+	const w = Math.max(8, Number(element.w) || 8), h = Math.max(8, Number(element.h) || 8);
+	return point.x >= x - 2 && point.x <= x + w + 2 && point.y >= y - 2 && point.y <= y + h + 2;
+}
+
+function renderCanvasInspector() {
+	const host = $("canvas-properties");
+	const page = selectedPage();
+	const element = page.elements[selectedElement];
+	if (!element) {
+		host.innerHTML = `<div class="empty wide">Select an element on the canvas to edit it. Drag an element to reposition it.</div>`;
+		return;
+	}
+	const bounded = (name, value, max) => `<label>${name}<input data-canvas-field="${name.toLowerCase()}" type="number" min="0" max="${max}" value="${Number(value) || 0}"></label>`;
+	host.innerHTML = `
+		<div class="field"><span>Element</span><input value="${escapeHtml(element.kind)}" readonly></div>
+		${bounded("X", element.x, 127)}${bounded("Y", element.y, 63)}
+		${element.kind === "line" ? `${bounded("Width", element.w, 127)}${bounded("Height", element.h, 63)}` : `${bounded("Width", element.w, 128)}${bounded("Height", element.h, 64)}`}
+		${element.kind === "text" || element.kind === "icon" ? "" : ""}
+		${element.kind === "text" ? `<label class="wide">Text<input data-canvas-field="text" maxlength="40" value="${escapeHtml(element.text)}"></label>` : ""}
+		${element.kind === "text" || element.kind === "title" ? `<label>Text scale<select data-canvas-field="scale">${selectOptions([1, 2], element.scale, (s) => `${s}×`)}</select></label>` : ""}
+		${element.kind === "icon" ? `<label>Icon<select data-canvas-field="icon">${selectOptions(Object.keys(ICON_NUM), element.icon)}</select></label>` : ""}
+		<label class="toggle-row"><input data-canvas-field="inverse" type="checkbox" ${element.inverse ? "checked" : ""}> Inverse (white fill / black text)</label>
+		<button id="remove-canvas-element" class="danger">Delete element</button>
+	`;
+	host.querySelectorAll("[data-canvas-field]").forEach((control) => control.addEventListener("input", () => {
+		const field = control.dataset.canvasField;
+		if (field === "inverse") element.inverse = control.checked;
+		else if (field === "text" || field === "icon") element[field] = control.value;
+		else element[field] = Math.max(0, Math.min(field === "x" || field === "w" ? 128 : 64, Number(control.value) || 0));
+		drawCanvas();
+	}));
+	host.querySelectorAll("[data-canvas-field]").forEach((control) => control.addEventListener("change", () => {
+		const field = control.dataset.canvasField;
+		if (field === "scale") element.scale = Number(control.value);
+		if (field === "inverse") element.inverse = control.checked;
+		drawCanvas();
+	}));
+	$("remove-canvas-element").addEventListener("click", () => {
+		page.elements.splice(selectedElement, 1);
+		selectedElement = -1;
+		renderCanvasInspector();
+		drawCanvas();
+	});
+}
+
+function renderItems() {
+	const page = selectedPage();
+	const kinds = ["submenu", "pick", "value", "toggle", "info"];
+	const targets = ["none", "sound", "color", "volume", "brightness", "glow"];
+	if (page.items.length === 0) {
+		$("items").innerHTML = `<div class="empty">No options yet. Add an option to this screen.</div>`;
+		return;
+	}
+	$("items").innerHTML = page.items.map((entry, index) => `
+		<div class="item-card" data-item="${index}">
+			<div class="item-num">${index + 1}</div>
+			<label>Option label<input data-field="name" maxlength="20" value="${escapeHtml(entry.name)}"></label>
+			<label>Row color<select data-field="color">${colorOptions(entry.color)}</select></label>
+			<label>Behavior<select data-field="kind">${selectOptions(kinds, entry.kind)}</select></label>
+			<label>Setting<select data-field="target">${selectOptions(targets, entry.target)}</select></label>
+			<label>Value / program<input data-field="arg" type="number" min="0" max="127" value="${Number(entry.arg) || 0}"></label>
+			${entry.kind === "submenu" ? `<label>Opens page<select data-field="submenu">${pageOptions(entry.submenu, true)}</select></label>` : ""}
+			<button class="danger" data-remove="${index}" title="Remove option" aria-label="Remove option">×</button>
+		</div>`).join("");
+	$("items").querySelectorAll(".item-card").forEach((card) => {
+		const index = Number(card.dataset.item);
+		card.querySelectorAll("[data-field]").forEach((control) => {
+			control.addEventListener("input", () => applyItemField(index, control));
+			control.addEventListener("change", () => applyItemField(index, control));
+		});
+		card.querySelector("[data-remove]").addEventListener("click", () => {
+			page.items.splice(index, 1);
+			page.bindings.forEach((binding) => {
+				if (binding.action !== "option") return;
+				if (binding.option === index) {
+					binding.action = "none";
+				} else if (binding.option > index) {
+					binding.option--;
+				}
+			});
+			render();
+		});
+	});
+}
+
+function applyItemField(index, control) {
+	const page = selectedPage();
+	const entry = page.items[index];
+	const field = control.dataset.field;
+	entry[field] = field === "arg" ? Math.max(0, Math.min(127, Number(control.value) || 0)) : control.value;
+	if (field === "kind" && entry.kind !== "submenu") delete entry.submenu;
+	if (field === "kind" && entry.kind === "submenu" && !entry.submenu) entry.submenu = project.pages[0].id;
+	renderPreview();
+	if (field === "kind") renderItems();
+}
+
+function renderKeyGrid() {
+	const page = selectedPage();
+	const mapped = new Map(page.bindings.map((binding) => [binding.key, binding]));
+	$("key-grid").innerHTML = KEY_NAMES.map((name, key) => {
+		const binding = mapped.get(key);
+		const color = binding ? COLOR_HEX[binding.color] || "#000" : "transparent";
+		return `<div class="key-cell ${BLACK_KEYS.has(key) ? "black" : ""} ${binding ? "mapped" : ""}" style="--key-color:${color}" title="${escapeHtml(name)}${binding ? `: ${escapeHtml(binding.action)}` : ""}">${escapeHtml(name)}</div>`;
+	}).join("");
+}
+
+function renderBindings() {
+	const page = selectedPage();
+	const actions = ["none", "previous", "next", "select", "back", "close", "option"];
+	if (page.bindings.length === 0) {
+		$("bindings").innerHTML = `<div class="empty">No keys are mapped on this page.</div>`;
+		renderKeyGrid();
+		return;
+	}
+	$("bindings").innerHTML = page.bindings.map((binding, index) => `
+		<div class="binding-card" data-binding="${index}">
+			<label>Panel key<select data-field="key">${selectOptions(KEY_NAMES.map((_, i) => i), binding.key, (key) => `${KEY_NAMES[key]} · ${key + 1}`)}</select></label>
+			<label>Action<select data-field="action">${selectOptions(actions, binding.action)}</select></label>
+			${binding.action === "option" ? `<label>Option<select data-field="option">${selectOptions(page.items.map((_, i) => i), binding.option, (i) => `${i + 1}. ${page.items[i]?.name || "Option"}`)}</select></label>` : `<label>Option<input value="—" disabled></label>`}
+			<label>LED color<select data-field="color">${colorOptions(binding.color)}</select></label>
+			<button class="danger" data-remove="${index}" title="Remove mapping" aria-label="Remove mapping">×</button>
+		</div>`).join("");
+	$("bindings").querySelectorAll(".binding-card").forEach((card) => {
+		const index = Number(card.dataset.binding);
+		card.querySelectorAll("[data-field]").forEach((control) => control.addEventListener("change", () => {
+			const field = control.dataset.field;
+			page.bindings[index][field] = ["key", "option"].includes(field) ? Number(control.value) : control.value;
+			renderBindings();
+		}));
+		card.querySelector("[data-remove]").addEventListener("click", () => {
+			page.bindings.splice(index, 1);
+			renderBindings();
+		});
+	});
+	renderKeyGrid();
+}
+
+function render() {
+	renderPages();
+	renderPageFields();
+	renderPreview();
+	renderItems();
+	renderBindings();
+	$("canvas-enabled").checked = selectedPage().canvasEnabled;
+	renderCanvasInspector();
+	drawCanvas();
+}
+
+function addPage() {
+	if (project.pages.length >= 16) return setStatus("The firmware supports up to 16 pages.", true);
+	let n = 1;
+	while (project.pages.some((page) => page.id === `page_${n}`)) n++;
+	const id = `page_${n}`;
+	project.pages.push(newPage(id, "custom", `PAGE ${n}`, [], controls()));
+	selectedPageId = id;
+	selectedElement = -1;
+	render();
+}
+
+function addBinding() {
+	const page = selectedPage();
+	if (page.bindings.length >= 24) return setStatus("Each key can only have one mapping on a screen.", true);
+	const used = new Set(page.bindings.map((binding) => binding.key));
+	const key = KEY_NAMES.findIndex((_, i) => !used.has(i));
+	if (key < 0) return setStatus("All 24 keys already have mappings on this screen.", true);
+	page.bindings.push({ key, action: "select", option: 0, color: "blue" });
+	renderBindings();
+}
+
+function addItem() {
+	const page = selectedPage();
+	if (page.items.length >= 255) return setStatus("A page cannot contain more than 255 options.", true);
+	page.items.push(item("New option", "white", "info", "none", 0));
+	render();
+}
+
+function validate(data) {
+	if (!data || data.version !== 1 || !Array.isArray(data.pages)) throw new Error("Unsupported project format.");
+	if (data.pages.length < 4 || data.pages.length > 16) throw new Error("Projects need the four built-in pages and may contain up to 16 pages.");
+	const ids = new Set();
+	const roles = new Set();
+	let itemCount = 0;
+	let bindingCount = 0;
+	for (const page of data.pages) {
+		if (!/^[a-z][a-z0-9_]{0,23}$/.test(page.id)) throw new Error(`Invalid page ID "${page.id}". Use lowercase letters, numbers, and underscores.`);
+		if (ids.has(page.id)) throw new Error(`Duplicate page ID "${page.id}".`);
+		ids.add(page.id);
+		if (!page.title || page.title.length > 24) throw new Error(`Page "${page.id}" needs a title of 1–24 characters.`);
+		if (BASE_ROLES.includes(page.role)) {
+			if (roles.has(page.role) || page.id !== page.role) throw new Error(`The reserved "${page.role}" page ID/role is invalid or duplicated.`);
+			roles.add(page.role);
+		} else if (page.role !== "custom") throw new Error(`Unknown role on page "${page.id}".`);
+		if (!Array.isArray(page.items) || !Array.isArray(page.bindings)) throw new Error(`Page "${page.id}" is missing options or key mappings.`);
+		if (typeof page.canvasEnabled !== "boolean" || !Array.isArray(page.elements)) throw new Error(`Page "${page.id}" is missing canvas settings.`);
+		itemCount += page.items.length;
+		bindingCount += page.bindings.length;
+		if (page.elements.length > 40) throw new Error(`Page "${page.id}" exceeds the 40 canvas-element limit.`);
+		for (const element of page.elements) {
+			if (!(element.kind in DRAW_NUM)) throw new Error(`Unknown canvas element on "${page.id}".`);
+			for (const field of ["x", "y", "w", "h", "scale"]) {
+				if (!Number.isInteger(element[field]) || element[field] < 0) throw new Error(`Invalid ${field} coordinate on "${page.id}".`);
+			}
+			if (element.x > 127 || element.y > 63 || element.w > 128 || element.h > 64 ||
+					element.x + element.w > 128 || element.y + element.h > 64) {
+				throw new Error(`Canvas element on "${page.id}" extends beyond the 128×64 screen.`);
+			}
+			if (![1, 2].includes(element.scale)) throw new Error(`Canvas text scale on "${page.id}" must be 1× or 2×.`);
+			if (typeof element.inverse !== "boolean" || typeof element.text !== "string" || element.text.length > 40) throw new Error(`Invalid canvas element properties on "${page.id}".`);
+			if (element.kind === "icon" && !(element.icon in ICON_NUM)) throw new Error(`Unknown icon on "${page.id}".`);
+			if (element.kind === "options" && (element.w < 28 || element.h < 12 || element.h % 12 !== 0)) throw new Error(`Options list on "${page.id}" needs at least 28×12 px and a height divisible by 12.`);
+		}
+		if (page.items.length > 255 || page.bindings.length > 24) throw new Error(`Page "${page.id}" exceeds the firmware limits.`);
+		const usedKeys = new Set();
+		for (const binding of page.bindings) {
+			if (!Number.isInteger(binding.key) || binding.key < 0 || binding.key > 23) throw new Error(`Invalid key mapping on "${page.id}".`);
+			if (usedKeys.has(binding.key)) throw new Error(`${KEY_NAMES[binding.key]} is mapped more than once on "${page.id}".`);
+			usedKeys.add(binding.key);
+			if (!(binding.action in ACTION_NUM) || !(binding.color in COLOR_NUM)) throw new Error(`Unknown action or color on "${page.id}".`);
+			if (binding.action === "option" && (!Number.isInteger(binding.option) || binding.option < 0 || binding.option >= page.items.length)) throw new Error(`A direct option key on "${page.id}" points outside its options.`);
+		}
+		if (data.pages.reduce((sum, page) => sum + page.elements.length, 0) > 255) throw new Error("Firmware supports at most 255 canvas elements total.");
+		for (const entry of page.items) {
+			if (!entry.name || entry.name.length > 20 || !(entry.color in COLOR_NUM) || !(entry.kind in KIND_NUM) || !(entry.target in TARGET_NUM)) throw new Error(`Invalid option on page "${page.id}".`);
+			if (!Number.isInteger(entry.arg) || entry.arg < 0 || entry.arg > 127) throw new Error(`Invalid option value on page "${page.id}".`);
+			if (entry.kind === "submenu" && !data.pages.some((candidate) => candidate.id === entry.submenu)) throw new Error(`Option "${entry.name}" links to a missing page.`);
+			if (entry.kind === "value" && !["volume", "brightness"].includes(entry.target)) throw new Error(`Value option "${entry.name}" needs a volume or brightness target.`);
+			if (entry.kind === "toggle" && entry.target !== "glow") throw new Error(`Toggle option "${entry.name}" needs the glow target.`);
+			if (entry.kind === "pick" && !["sound", "color"].includes(entry.target)) throw new Error(`Pick option "${entry.name}" needs a sound or color target.`);
+			if (["submenu", "info"].includes(entry.kind) && entry.target !== "none") throw new Error(`Option "${entry.name}" does not use a setting target.`);
+			if (entry.kind === "pick" && entry.target === "color" && entry.arg > 8) throw new Error(`Color option "${entry.name}" must use a palette value from 0 to 8.`);
+			if (entry.target === "sound" && page.role !== "sound") throw new Error(`Sound choices must live on the reserved Sound page.`);
+			if (page.role === "sound" && entry.color === "auto") throw new Error(`Sound option "${entry.name}" cannot use its own sound as its color.`);
+		}
+	}
+	for (const role of BASE_ROLES) if (!roles.has(role)) throw new Error(`Missing built-in "${role}" page.`);
+	if (itemCount > 255 || bindingCount > 255) throw new Error("Firmware limits are 255 total options and 255 total key mappings.");
+	const sound = data.pages.find((page) => page.role === "sound");
+	if (sound.items.length === 0 || sound.items.some((entry) => entry.kind !== "pick" || entry.target !== "sound")) throw new Error("Every option on the Sound page must be a sound pick.");
+	return data;
+}
+
+function normalizedProject(data) {
+	return {
+		version: 1,
+		pages: data.pages.map((page) => ({
+			id: page.id, role: page.role, title: page.title,
+			items: page.items.map((entry) => ({ ...entry })),
+			bindings: page.bindings.map((binding) => ({ ...binding })),
+			canvasEnabled: page.canvasEnabled === true,
+			elements: (Array.isArray(page.elements) ? page.elements : defaultCanvasElements()).map((element) => ({
+				kind: element.kind, x: Number(element.x) || 0, y: Number(element.y) || 0,
+				w: Number(element.w) || 0, h: Number(element.h) || 0,
+				scale: Number(element.scale) || 1, inverse: element.inverse === true,
+				item: Number(element.item) || 0, icon: element.icon || "note",
+				text: typeof element.text === "string" ? element.text : ""
+			}))
+		}))
+	};
+}
+
+function pageIndexMap(data) {
+	const ordered = [
+		...BASE_ROLES.map((role) => data.pages.find((page) => page.role === role)),
+		...data.pages.filter((page) => page.role === "custom")
+	];
+	return new Map(ordered.map((page, index) => [page.id, index]));
+}
+function cString(value) {
+	let encoded = "";
+	for (const char of String(value)) {
+		const code = char.codePointAt(0);
+		if (char === "\\") encoded += "\\\\";
+		else if (char === '"') encoded += '\\"';
+		else if (char === "\n") encoded += "\\n";
+		else if (char === "\r") encoded += "\\r";
+		else if (char === "\t") encoded += "\\t";
+		else if (char === "\b") encoded += "\\b";
+		else if (char === "\f") encoded += "\\f";
+		else if (code < 32) encoded += `\\${code.toString(8).padStart(3, "0")}`;
+		else encoded += char;
+	}
+	return `"${encoded}"`;
+}
+function colorConstant(color) {
+	return color === "auto" ? "COL_COUNT" : `COL_${color.toUpperCase()}`;
+}
+function enumConstant(value, prefix, map) {
+	const aliases = { submenu: "SUB" };
+	return `${prefix}_${aliases[value] || value.toUpperCase()}`;
+}
+function exportC() {
+	const data = validate(normalizedProject(project));
+	const indexes = pageIndexMap(data);
+	let firstItem = 0;
+	let firstBinding = 0;
+	let firstElement = 0;
+	const pagesC = data.pages.map((page) => {
+		const index = indexes.get(page.id);
+		const row = `[${index}] = { ${cString(page.title)}, ${firstItem}, ${page.items.length}, ${firstBinding}, ${page.bindings.length}, ${firstElement}, ${page.elements.length}, ${page.canvasEnabled ? 1 : 0} }`;
+		firstItem += page.items.length;
+		firstBinding += page.bindings.length;
+		firstElement += page.elements.length;
+		return row;
+	}).join(",\n\t");
+	const itemsC = data.pages.flatMap((page) => page.items.map((entry) => {
+		const submenu = entry.kind === "submenu" ? indexes.get(entry.submenu) : 0;
+		return `\t{ ${cString(entry.name)}, ${colorConstant(entry.color)}, ${enumConstant(entry.kind, "MENU_ITEM")}, ${enumConstant(entry.target, "MENU_TARGET")}, ${entry.arg}, ${submenu} }`;
+	})).join(",\n");
+	const bindingsC = data.pages.flatMap((page) => {
+		const pageIndex = indexes.get(page.id);
+		return page.bindings.map((binding) =>
+			`\t{ ${pageIndex}, ${binding.key}, ${enumConstant(binding.action, "MENU_KEY")}, ${binding.option}, ${colorConstant(binding.color)} }`
+		);
+	}).join(",\n");
+	const elementsC = data.pages.flatMap((page) => page.elements.map((element) => {
+		const icon = element.kind === "icon" ? `MENU_ICON_${element.icon.toUpperCase()}` : "MENU_ICON_NOTE";
+		return `\t{ MENU_DRAW_${element.kind.toUpperCase()}, ${element.x}, ${element.y}, ${element.w}, ${element.h}, ${element.scale}, ${element.inverse ? 1 : 0}, ${element.item}, ${icon}, ${cString(element.text)} }`;
+	})).join(",\n");
+	const embedded = JSON.stringify(data, null, 2).replace(/\*\//g, "*\\/");
+	return `#include "menu_config.h"\n\n/*\nMENU_CONFIG_DATA_BEGIN\n${embedded}\nMENU_CONFIG_DATA_END\n*/\n\n` +
+		`const MenuConfigPage menu_config_pages[MENU_CONFIG_MAX_PAGES] = {\n\t${pagesC}\n};\n` +
+		`const uint8_t menu_config_page_count = ${data.pages.length};\n\n` +
+		`const MenuConfigItem menu_config_items[] = {\n${itemsC}\n};\n` +
+		`const uint8_t menu_config_item_count = ${data.pages.reduce((sum, page) => sum + page.items.length, 0)};\n\n` +
+		`const MenuKeyBinding menu_key_bindings[] = {\n${bindingsC || "\t{ 0, 0, MENU_KEY_NONE, 0, COL_OFF }"}\n};\n` +
+		`const uint8_t menu_key_binding_count = ${data.pages.reduce((sum, page) => sum + page.bindings.length, 0)};\n\n` +
+		`const MenuDrawElement menu_draw_elements[] = {\n${elementsC || '\t{ MENU_DRAW_TEXT, 0, 0, 0, 0, 1, 0, 0, MENU_ICON_NOTE, "" }'}\n};\n` +
+		`const uint8_t menu_draw_element_count = ${data.pages.reduce((sum, page) => sum + page.elements.length, 0)};\n`;
+}
+
+function download(filename, content, type) {
+	const blob = new Blob([content], { type });
+	const url = URL.createObjectURL(blob);
+	const anchor = document.createElement("a");
+	anchor.href = url;
+	anchor.download = filename;
+	anchor.click();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$("add-page").addEventListener("click", addPage);
+$("add-item").addEventListener("click", addItem);
+$("add-binding").addEventListener("click", addBinding);
+$("canvas-enabled").addEventListener("change", () => {
+	selectedPage().canvasEnabled = $("canvas-enabled").checked;
+	drawCanvas();
+});
+$("canvas-tools").querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => {
+	activeTool = button.dataset.tool;
+	$("canvas-tools").querySelectorAll("[data-tool]").forEach((candidate) => candidate.classList.toggle("primary", candidate === button));
+	$("screen-canvas").style.cursor = activeTool === "select" ? "default" : "crosshair";
+}));
+$("screen-canvas").addEventListener("pointerdown", (event) => {
+	const point = canvasPoint(event);
+	const page = selectedPage();
+	if (activeTool !== "select") {
+		const kind = activeTool === "outline" ? "rect" : activeTool === "filled" ? "fill" : activeTool;
+		addCanvasElement(kind, point.x, point.y);
+		activeTool = "select";
+		$("canvas-tools").querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("primary", button.dataset.tool === "select"));
+		return;
+	}
+	for (let i = page.elements.length - 1; i >= 0; i--) {
+		if (elementHit(page.elements[i], point)) {
+			selectCanvasElement(i);
+			dragState = { index: i, x: point.x, y: point.y, startX: page.elements[i].x, startY: page.elements[i].y };
+			$("screen-canvas").setPointerCapture(event.pointerId);
+			return;
+		}
+	}
+	selectCanvasElement(-1);
+});
+$("screen-canvas").addEventListener("pointermove", (event) => {
+	if (!dragState) return;
+	const point = canvasPoint(event);
+	const element = selectedPage().elements[dragState.index];
+	element.x = Math.max(0, Math.min(127, dragState.startX + point.x - dragState.x));
+	element.y = Math.max(0, Math.min(63, dragState.startY + point.y - dragState.y));
+	renderCanvasInspector();
+	drawCanvas();
+});
+const stopCanvasDrag = () => { dragState = null; };
+$("screen-canvas").addEventListener("pointerup", stopCanvasDrag);
+$("screen-canvas").addEventListener("pointercancel", stopCanvasDrag);
+$("save-json").addEventListener("click", () => {
+	try {
+		const data = validate(normalizedProject(project));
+		download("menu_project.json", JSON.stringify(data, null, 2), "application/json");
+		setStatus("Saved menu_project.json.");
+	} catch (error) { setStatus(error.message, true); }
+});
+$("export-c").addEventListener("click", () => {
+	try {
+		const c = exportC();
+		download("menu_config.c", c, "text/x-c");
+		setStatus("Exported menu_config.c. Replace src/menu_config.c with the downloaded file.");
+	} catch (error) { setStatus(error.message, true); }
+});
+$("load-file").addEventListener("change", async (event) => {
+	const file = event.target.files?.[0];
+	if (!file) return;
+	try {
+		const text = await file.text();
+		let data;
+		if (file.name.toLowerCase().endsWith(".json")) {
+			data = JSON.parse(text);
+		} else {
+			const match = text.match(/MENU_CONFIG_DATA_BEGIN\s*([\s\S]*?)\s*MENU_CONFIG_DATA_END/);
+			if (!match) throw new Error("No embedded menu project found. Load a menu_project.json or a menu_config.c exported by this editor.");
+			data = JSON.parse(match[1]);
+		}
+		const normalized = normalizedProject(data);
+		validate(normalized);
+		project = normalized;
+		selectedPageId = project.pages[0].id;
+		render();
+		setStatus(`Loaded ${file.name}.`);
+	} catch (error) {
+		setStatus(`Could not load ${file.name}: ${error.message}`, true);
+	} finally {
+		event.target.value = "";
+	}
+});
+
+render();
+setStatus("Ready. Load the current src/menu_config.c to start from your firmware menus.");
+</script>
+</body>
+</html>
