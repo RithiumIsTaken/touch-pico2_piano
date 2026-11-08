@@ -74,8 +74,8 @@ usb_zc  = 1.0 + 1.3;        // above main PCB top: Pico PCB + half receptacle
 usb_h   = 8.5;
 
 // J2 / J3 right-angle 1x8 headers -> front wall cable windows
-panel_ports = [[144.21 - pcb_x0 - 2.0, 161.99 - pcb_x0 + 2.0],
-               [209.45 - pcb_x0 - 2.0, 227.23 - pcb_x0 + 2.0]];
+panel_ports = [[144.21 - pcb_x0 - 2.75, 161.99 - pcb_x0 + 2.75],   // fits the key panels' J1/J2 socket bodies (21.3 mm)
+               [209.45 - pcb_x0 - 2.75, 227.23 - pcb_x0 + 2.75]];
 port_z = [-0.2, 5.4];       // relative to PCB top
 
 // OLED window (1.3" SH1106 module on J1, header at y=72.17)
