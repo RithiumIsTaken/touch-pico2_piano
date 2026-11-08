@@ -206,6 +206,18 @@ def main():
     W, H = ax1 - ax0, ay1 - ay0
     barrier = light_barrier(keys, leds, ax0, ax1, ay0)
 
+    # acrylic geometry for the 3D model (same data as the laser files)
+    with open(os.path.join(HERE, "key-panel-data.scad"), "a", encoding="utf8") as f:
+        f.write("\n// acrylic sheet (KiCad coords)\n")
+        f.write("acr_box     = [%g, %g, %g, %g];\n" % (ax0, ay0, ax1, ay1))
+        f.write("acr_corner  = %g;\n" % ACR_CORNER_R)
+        f.write("acr_win     = [%g, %g, %g];   // LED window w, h, r\n" % (LED_WIN[0], LED_WIN[1], LED_WIN_R))
+        f.write("acr_barrier = [%s];\n" % ", ".join("[%.3f, %.3f, %.3f, %.3f]" % r for r in barrier))
+        f.write("acr_black   = [%s];\n" % ", ".join(
+            "[" + ", ".join("[%g, %g]" % p for p in k["pts"]) + "]" for k in keys if k["black"]))
+        f.write("acr_keys    = [%s];\n" % ", ".join(
+            "[" + ", ".join("[%g, %g]" % p for p in k["pts"]) + "]" for k in keys))
+
     def rrect_path(cx, cy, w, h, r):
         x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
         return ("M%.3f,%.3f H%.3f A%.3f,%.3f 0 0 1 %.3f,%.3f V%.3f A%.3f,%.3f 0 0 1 %.3f,%.3f "

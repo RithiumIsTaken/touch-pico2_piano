@@ -22,7 +22,7 @@
 //  Print: bottom plate PCB-face down, top frame top-face down (both
 //  exported that way). No supports. Print the frame in an OPAQUE colour.
 //
-//  part  = "assembly" | "bottom" | "top" | "acrylic"
+//  part  = "assembly" | "bottom" | "top" | "acrylic"  (+ *_inplace for the viewer)
 //  panel = 1..4 : which connectors are populated (0 = all)
 //      1: J5 right            2: J6 left + J2 top-right (dock)
 //      3: J1 top-left (dock) + J5 right             4: J6 left
@@ -153,15 +153,40 @@ module top_frame() {
     }
 }
 
-/* ================= ACRYLIC (preview only; cut from the SVG/DXF) ================= */
-module acrylic() {
-    ay1 = P(0, acr_back_y)[1];
-    color("LightCyan", 0.5) translate([0, 0, z_pcb1]) difference() {
-        translate([0.2, 0.2, 0]) cube([W - 0.4, ay1 - 0.2, acr_t]);
-        for (l = kp_leds) let(p = P(l[0], l[1]))
-            translate([p[0] - 2.7, p[1] - 1.8, -1]) cube([5.4, 3.6, acr_t + 2]);
+/* ================= ACRYLIC (3D model of the laser-cut sheet) ================= */
+// Geometry comes from the same data as the laser files (gen_key_panel.py).
+// Etches are on the BACK face (against the PCB), as the README recommends.
+etch_back     = true;
+barrier_depth = 0.7;    // ETCH_BARRIER
+fill_depth    = 0.15;   // ETCH_FILL (black keys)
+score_depth   = 0.1;    // ETCH_LINE (key outlines)
+score_w       = 0.2;
+
+function KP(p) = P(p[0], p[1]);
+module acr_outline() {
+    p0 = P(acr_box[0], acr_box[3]); p1 = P(acr_box[2], acr_box[1]);
+    r = acr_corner;
+    translate([p0[0] + r, p0[1] + r]) offset(r = r) square([p1[0] - p0[0] - 2*r, p1[1] - p0[1] - 2*r]);
+}
+module acr_etch(depth) {
+    // depth measured into the sheet from the etched face
+    translate([0, 0, etch_back ? -e : acr_t - depth]) linear_extrude(depth + e) children();
+}
+module acrylic_sheet() {   // z = 0 is the face lying on the PCB
+    difference() {
+        linear_extrude(acr_t) acr_outline();
+        // LED windows (through)
+        for (l = kp_leds) let(p = P(l[0], l[1])) translate([p[0], p[1], -1])
+            linear_extrude(acr_t + 2) offset(r = acr_win[2]) square([acr_win[0] - 2*acr_win[2], acr_win[1] - 2*acr_win[2]], center = true);
+        acr_etch(barrier_depth) for (r = acr_barrier) kbox(r);
+        acr_etch(fill_depth) for (k = acr_black) polygon([for (p = k) KP(p)]);
+        acr_etch(score_depth) for (k = acr_keys) difference() {
+            offset(delta = score_w/2) polygon([for (p = k) KP(p)]);
+            offset(delta = -score_w/2) polygon([for (p = k) KP(p)]);
+        }
     }
 }
+module acrylic() { color("LightCyan", 0.5) translate([0, 0, z_pcb1]) acrylic_sheet(); }
 
 module pcb() {
     color("DarkGreen") translate([0, 0, z_pcb0]) difference() {
@@ -177,7 +202,12 @@ module pcb() {
 /* ================= output ================= */
 if (part == "bottom")  halves() translate([0, D, plate_t]) rotate([180, 0, 0]) bottom_plate();   // PCB face on bed
 if (part == "top")     halves() translate([0, D, z_pcb1 + frame_t]) rotate([180, 0, 0]) top_frame(); // top face on bed
-if (part == "acrylic") acrylic();
+if (part == "acrylic") acrylic_sheet();                                  // as fitted, etched face down
+// in-place parts (assembly coordinates) for the web viewer
+if (part == "bottom_inplace")  bottom_plate();
+if (part == "top_inplace")     top_frame();
+if (part == "acrylic_inplace") translate([0, 0, z_pcb1]) acrylic_sheet();
+if (part == "pcb_inplace")     pcb();
 if (part == "assembly") {
     color("DimGray") bottom_plate();
     pcb();

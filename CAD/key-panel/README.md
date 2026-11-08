@@ -58,7 +58,8 @@ Files are in `acrylic/` and are generated from the KiCad board (see below):
 |---|---|
 | `key-panel-acrylic-back.svg` | **Recommended.** Mirrored, for etching the **back** face. The etch lies against the PCB, the top stays glossy and the etched marks look deeper. |
 | `key-panel-acrylic.svg` | Not mirrored, for etching the top face. |
-| `key-panel-acrylic.dxf` | Same geometry as the top-view SVG, layers `CUT` / `ETCH` (no raster fill). |
+| `key-panel-acrylic.dxf` | Same geometry as the top-view SVG, layers `CUT` / `ETCH` / `BARRIER` (no raster fill). |
+| `../stl/key-panel-acrylic.stl` | 3D model of the finished sheet, as fitted (etched face down): LED windows through, barrier channels 0.7 mm, black keys 0.15 mm, key outlines 0.1 mm. For fit checks and renders, not for cutting. |
 
 The sheet is **329.1 × 111.8 mm** (0.2 mm inside the PCB edge on 3 sides). That needs a laser bed of at least about 335 × 115 mm, so a stock K40 (300 × 200) is too small.
 

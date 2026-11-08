@@ -293,6 +293,9 @@ if (part == "base")   base();
 if (part == "lid")    translate([0, 0, H]) mirror([0, 0, 1]) lid();          // top face on bed
 if (part == "button") for (i = [0 : 2]) translate([i * 12, 0, 0]) button_cap(); // print 3
 if (part == "pcb")    pcb();
+// in-place parts (assembly coordinates) for the web viewer
+if (part == "lid_inplace")     lid();
+if (part == "buttons_inplace") for (b = buttons) translate([b[0], b[1], cap_z0]) button_cap();
 if (part == "assembly") {
     color("SteelBlue") base();
     pcb();
