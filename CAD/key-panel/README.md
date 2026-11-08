@@ -1,11 +1,11 @@
 # Key-panel enclosure
 
-A sandwich case for the touch key panels (`PCB/rithi's key_panels`, 329.5 × 166.5 mm). There are four panels, and two of them plug into the main dock.
+A sandwich case for the touch key panels (`PCB/rithi's key_panels`, 329.5 × 166.5 mm), sized for **JLC3DP SLA resin** to the [JLC3DP design guideline](https://jlc3dp.com/help/article/3d-printing-design-guideline). There are four panels, and two of them plug into the main dock.
 
 ```
   side view (back edge on the right)
 
-          acrylic 2 mm          top frame (opaque)
+          acrylic 2 mm          top frame 8 mm (black resin)
    ┌──────────────────────┬──┬──────────────────────┐
    │                      │LED  MPR121 pocket  conn │
  ══╧══════════════════════╧══╧══════════════════════╧══  PCB 1.6 mm
@@ -14,9 +14,28 @@ A sandwich case for the touch key panels (`PCB/rithi's key_panels`, 329.5 × 166
  └───────────────────────────────────────────────────┘
 ```
 
-* **Bottom plate:** exactly the PCB footprint, so nothing sticks out and panels butt together. It is **6.0 mm** thick, the same height as the main dock's floor plus standoff. That keeps every PCB at the same height, so the panel's J1/J2 sockets line up with the dock's J2/J3 headers and nothing sags or lifts. It has pockets under the THT pins and the B.Cu jumpers. This part is the same for all four panels.
-* **Top frame:** sits flat on the PCB, 7 mm thick. It has pockets only for the two MPR121 boards, that panel's connectors and the LED row. Its front strip covers the LEDs and clamps the back 9.7 mm of the acrylic.
+* **Bottom frame:** a ladder of solid 6 mm rails, flat on the desk and flat under the PCB, with open windows between the rails. There's a perimeter rail, a rail through the screw holes, one under the middle of the keys, two cross members, and a pad around every screw. It stops 0.5 mm inside the PCB edge, so nothing sticks out and the panels can butt together. It is **6.0 mm** thick, the same height as the main dock's floor plus standoff. That keeps every PCB at the same height, so the panel's J1/J2 sockets line up with the dock's J2/J3 headers and nothing sags or lifts. Where a rail runs under THT pins or B.Cu jumpers, it has a pocket with at least 1.5 mm of wall left. It uses 80 cm³ of resin, against 149 cm³ for a hollowed full plate. It is the same part for all four panels. Set `bottom_style = "plate"` for the full plate (2 mm skin under the PCB, rib grid on the desk side), which covers the whole underside.
+* **Top frame:** sits on the PCB, 8 mm thick. It has pockets only for the two MPR121 boards, that panel's connectors and the LED row. Its front strip covers the LEDs and clamps the back 9.7 mm of the acrylic. Behind that strip, the underside is an open rib grid.
 * **Acrylic:** 2 mm, covering all 24 keys out to the PCB edges. The WS2812B-4020 LEDs are side-emitting. Each one sits in a laser-cut window in the acrylic and shines into the sheet. The frame stops light leaking upward, so the light comes out only where the acrylic is etched: the key outlines and the black keys glow.
+
+## How it follows the JLC3DP SLA rules
+
+| Rule (SLA resin) | Guideline | In this model |
+|---|---|---|
+| Wall thickness, part over 200 mm | 2.0 mm | Skins, ribs and perimeters 2.0 mm. Frame top over the MPR121 pockets 2.0 mm. |
+| Tolerance on large parts | ±0.3 % (about ±1 mm at 330 mm) | Every outer edge sits 0.5 mm inside the PCB edge, so even a +1 mm part never reaches past the PCB and blocks the next panel. |
+| Assembly clearance | 0.2 mm | Acrylic edge 0.3 mm, connector pockets 0.5 mm, MPR121 pockets 0.75 mm. |
+| Hole depth | no more than 3 × diameter | Insert holes 3.2 mm × 4 mm deep. |
+| Threads | M6 and up only | No printed threads. Brass heat-set inserts instead. |
+| Hole tolerance | ±0.3 mm (holes shrink) | Clearance holes 2.6 mm for M2. |
+| Thick solid sections | (cost and curing) | The bottom is a ladder of 6 mm rails, and the top frame is hollowed with open cells. Neither has closed cavities, so no escape holes are needed. |
+| Max size | 580 × 580 × 380 mm or more | 328.5 mm parts print in one piece, so you don't need `split`. |
+
+## Connector clearances
+
+* **Panel to panel (J5 → J6):** the mated PCBs are about 0.1 mm apart. The plastic is inset 0.5 mm on each panel, so there's a 1.1 mm gap between the parts, enough for the ±1 mm length tolerance.
+* **Panel to dock (J1/J2 → dock J2/J3):** the sockets hold the PCBs 2.71 mm apart. The dock wall takes 2.3 mm of that, and this panel's back edge is inset 0.5 mm, which leaves about 0.9 mm.
+* The connector pockets stay open to the PCB edge, so the J6 socket (0.55 mm past the left edge) and the J5 pins (6 mm past the right edge) are never covered.
 
 ## Panels
 
@@ -27,28 +46,25 @@ A sandwich case for the touch key panels (`PCB/rithi's key_panels`, 329.5 × 166
 | 3 | J1 top-left → dock, J5 right | `stl/key-panel-top-P3.stl` |
 | 4 | J6 left | `stl/key-panel-top-P4.stl` |
 
-Print `stl/key-panel-bottom.stl` four times.
+Order `stl/key-panel-bottom.stl` (the ladder frame) four times.
 
-Panels 1+2 and 3+4 plug together through J5→J6. When mated, the PCB edges are about 0.1 mm apart. Panels 2 and 3 just butt together under the dock. The J1/J2 sockets reach about 9 mm past the panel edge, through the dock's front windows and onto its headers. That leaves a 2.7 mm gap between the panel and dock PCB edges, which the dock's 2 mm wall fits into.
+## Ordering on JLC3DP
 
-## Printing
-
-* Bottom plate: PCB face on the bed (exported that way). The counterbores face up, so no supports or bridges are needed.
-* Top frame: top face on the bed (exported that way). Print it in an **opaque** filament, black works best, so the LEDs don't shine through.
-* 15–20 % infill is fine. Both parts are solid models.
-* **Bed size:** both parts are 329.5 mm long. For beds under about 335 mm, export halves. Each half keeps 4 of the 8 screws.
+* Upload each STL separately and choose an SLA resin. Order the **top frames in black resin**, such as JLC Black or Imagine Black, so the LEDs don't glow through. The bottom plates can be any resin.
+* Add the **threaded insert** option for the frame's 8 × M2 holes, or melt the inserts in yourself.
+* Orientation and supports are JLC's choice. The cavities on both parts are open, so no resin is trapped.
+* If you print them yourself on a small bed, `split="left"` / `"right"` still exports halves:
 
 ```bash
 openscad -D 'part="bottom"' -D 'split="left"'  -o stl/key-panel-bottom-L.stl key-panel-enclosure.scad
-openscad -D 'part="bottom"' -D 'split="right"' -o stl/key-panel-bottom-R.stl key-panel-enclosure.scad
 openscad -D 'part="top"' -D 'panel=2' -D 'split="left"' -o stl/key-panel-top-P2-L.stl key-panel-enclosure.scad
 ```
 
 ## Screws
 
-Per panel: 8 × **M2 × 10 mm**. They go in from underneath, through the counterbored bottom plate and the PCB, then self-tap into the top frame. The PCB holes are 2.2 mm, which only fits M2.
+Per panel: 8 × **M2 × 8 mm**. They go in from underneath, through the counterbored bottom plate and the PCB, then into **M2 × 3 mm brass heat-set inserts** in the top frame. The PCB holes are 2.2 mm, which only fits M2.
 
-For heat-set inserts in the frame, set `use_inserts = true` (3.2 mm holes, 3.5 mm deep).
+A panel is 330 mm long, and SLA can be off by up to about 1 mm over that length. If a screw won't line up with its insert, open the bottom plate's clearance holes a little. The PCB holes are the fixed reference.
 
 ## Acrylic: laser cutting and etching
 
@@ -106,11 +122,11 @@ To hold the front of the sheet flat, put a few small strips of thin double-sided
 2. Turn it over and drive the 8 M2 screws from underneath. The frame clamps the acrylic strip with 0.1 mm of preload (`acr_press`).
 3. Plug the panels together, then plug panels 2 and 3 into the dock.
 
-## Measure before printing
+## Measure before ordering
 
 These values are at the top of `key-panel-enclosure.scad`:
 
-* `mpr_h`: how high the MPR121 breakout stands above the PCB (default 6 mm). The frame is `mpr_h + 1` thick.
+* `mpr_h`: how high the MPR121 breakout stands above the PCB (default 6 mm). The frame is `mpr_h + 2` thick.
 * `conn_h`: the height of the right-angle header and socket bodies (default 3.5 mm).
 * `acr_t`, `acr_press`: your sheet's measured thickness. Cast 2 mm sheet can be 1.8–2.2 mm.
 
